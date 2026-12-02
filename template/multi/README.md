@@ -10,7 +10,7 @@ src/<doc>/     one folder per document, entry index.tsx (folders can nest)
 ```
 
 ```bash
-bun run build:all   # every src/**/<doc>/index.tsx -> pdf/**/<doc>.pdf
+bun run build:all   # src/a/b/index.tsx -> pdf/a/b/a_b.pdf, for every doc
 bun run dev         # preview the document set in zefpdf-lab.config.ts
 bun run build       # build that document only
 bun run assets      # regenerate assets/index.tsx after adding or renaming images

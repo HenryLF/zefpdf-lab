@@ -10,7 +10,7 @@ const target = "src/example";
 // `input` and builds every index.tsx under src/, at any depth.
 //
 // Pdfs go to the `output` directory, which mirrors src/:
-// src/reports/q1/index.tsx -> pdf/reports/q1.pdf.
+// src/reports/q1/index.tsx -> pdf/reports/q1/reports_q1.pdf.
 export default defineConfig({
   // entry .tsx whose default export is the document component
   input: `${target}/index.tsx`,

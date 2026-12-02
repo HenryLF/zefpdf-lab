@@ -1,4 +1,4 @@
-import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { Config, PdfEngine, UserConfig } from "./types";
 
 export const defaults: Config = {
@@ -34,15 +34,16 @@ export function isPdfFile(output: string) {
 }
 
 /**
- * Pdf of `input` inside the directory `dir`, mirroring `src/`:
- * `src/a/b/index.tsx` -> `<dir>/a/b.pdf`. An input that is not in a folder
- * under `src/` (e.g. `src/index.tsx`) is named after its file instead.
+ * Pdf of `input` inside the directory `dir`, mirroring `src/` and named after
+ * its full path: `src/a/b/index.tsx` -> `<dir>/a/b/a_b.pdf`. An input that is
+ * not in a folder under `src/` (e.g. `src/index.tsx`) is named after its file
+ * instead, directly in `dir`.
  */
 export function mirroredPdf(dir: string, input: string, root: string) {
   const rel = relative(join(root, "src"), dirname(input));
   const inSrc = rel != "" && !rel.startsWith("..") && !isAbsolute(rel);
-  const name = inSrc ? rel : basename(input, extname(input));
-  return join(dir, `${name}.pdf`);
+  if (!inSrc) return join(dir, `${basename(input, extname(input))}.pdf`);
+  return join(dir, rel, `${rel.split(sep).join("_")}.pdf`);
 }
 
 export const engines: PdfEngine[] = ["weasyprint", "chromium"];

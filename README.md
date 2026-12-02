@@ -39,7 +39,7 @@ src/<doc>/index.tsx    (any depth: src/reports/q1/index.tsx)
 ```
 
 ```bash
-bun run build:all   # every src/**/<doc>/index.tsx -> pdf/**/<doc>.pdf
+bun run build:all   # src/a/b/index.tsx -> pdf/a/b/a_b.pdf, for every doc
 bun run dev         # the document set by input/output in zefpdf-lab.config.ts
 bun run build
 ```
@@ -55,7 +55,7 @@ zefpdf-lab build [input.tsx] [--config file] [--engine weasyprint|chromium]
                  [--out file.pdf] [--outdir dir] [--port n] [--dev]
 zefpdf-lab dev   [input.tsx] [flags]       same as build --dev
 zefpdf-lab build-all [--config file] [--engine name] [--out dir]
-                                           every src/**/<doc>/index.tsx to <dir>/**/<doc>.pdf
+                                           src/a/b/index.tsx to <dir>/a/b/a_b.pdf, for every doc
                                            (dir: --out, else output in the config, else pdf)
 zefpdf-lab assets [dir] [--out file]       barrel of every image in dir (default assets)
 zefpdf-lab create <dir> [--type single|multi]
