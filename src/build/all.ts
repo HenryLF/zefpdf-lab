@@ -10,7 +10,8 @@ const defaultPdfDir = "pdf";
 /**
  * `build-all [--config file] [--engine name] [--out dir]`: build every
  * `index.tsx` under `src/`, at any depth, into a pdf directory mirroring `src/`
- * (`src/a/b/index.tsx` -> `pdf/a/b/a_b.pdf`), each bundled in its own
+ * up to the document's folder, which ends the pdf's name
+ * (`src/a/b/c/index.tsx` -> `pdf/a/b/a_b_c.pdf`), each bundled in its own
  * `<outdir>/a__b`. The pdf directory is `--out`, else the config's `output`,
  * else `pdf/` if `output` is a `.pdf` file. The config's `input` is ignored,
  * everything else applies to all documents.

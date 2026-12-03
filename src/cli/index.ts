@@ -10,7 +10,7 @@ const usage = `Usage:
                    [--out file.pdf] [--outdir dir] [--port n] [--dev]
   zefpdf-lab dev   [input.tsx] [flags]   same as build --dev
   zefpdf-lab build-all [--config file] [--engine name] [--out dir]
-                                         src/a/b/index.tsx to <dir>/a/b/a_b.pdf (dir: --out, output, or pdf)
+                                         src/a/b/c/index.tsx to <dir>/a/b/a_b_c.pdf (dir: --out, output, or pdf)
   zefpdf-lab assets [dir] [--out file]   barrel of every image in dir (default assets)
   zefpdf-lab create <dir> [--type single|multi]
                                          scaffold a new project (asks the type)

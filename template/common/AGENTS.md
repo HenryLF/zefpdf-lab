@@ -45,7 +45,7 @@ bun run typecheck   # tsc --noEmit
 Multi-document projects also have:
 
 ```bash
-bun run build:all   # src/a/b/index.tsx -> pdf/a/b/a_b.pdf, for every doc
+bun run build:all   # src/a/b/c/index.tsx -> pdf/a/b/a_b_c.pdf, for every doc
 bun run assets      # regenerate assets/index.tsx after adding or renaming images
 ```
 
@@ -81,7 +81,7 @@ to that file.
 
 When `output` is a directory (multi projects default to `pdf`), each document
 gets the pdf mirroring its folder: `src/reports/q1/index.tsx` ->
-`pdf/reports/q1/reports_q1.pdf`. `build-all` ignores `input` and always writes into a
+`pdf/reports/reports_q1.pdf`. `build-all` ignores `input` and always writes into a
 directory: `output`, or `pdf/` if `output` is a single `.pdf` file. Everything
 else applies to every document.
 

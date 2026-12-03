@@ -34,16 +34,17 @@ export function isPdfFile(output: string) {
 }
 
 /**
- * Pdf of `input` inside the directory `dir`, mirroring `src/` and named after
- * its full path: `src/a/b/index.tsx` -> `<dir>/a/b/a_b.pdf`. An input that is
- * not in a folder under `src/` (e.g. `src/index.tsx`) is named after its file
- * instead, directly in `dir`.
+ * Pdf of `input` inside the directory `dir`, mirroring `src/` except for the
+ * document's own folder, which is not a directory but ends the pdf's name,
+ * itself the full path: `src/a/b/c/index.tsx` -> `<dir>/a/b/a_b_c.pdf`. An
+ * input that is not in a folder under `src/` (e.g. `src/index.tsx`) is named
+ * after its file instead, directly in `dir`.
  */
 export function mirroredPdf(dir: string, input: string, root: string) {
   const rel = relative(join(root, "src"), dirname(input));
   const inSrc = rel != "" && !rel.startsWith("..") && !isAbsolute(rel);
   if (!inSrc) return join(dir, `${basename(input, extname(input))}.pdf`);
-  return join(dir, rel, `${rel.split(sep).join("_")}.pdf`);
+  return join(dir, dirname(rel), `${rel.split(sep).join("_")}.pdf`);
 }
 
 export const engines: PdfEngine[] = ["weasyprint", "chromium"];
