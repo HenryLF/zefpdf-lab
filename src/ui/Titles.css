@@ -1,3 +1,7 @@
+html{
+  counter-reset: count-h1 count-h2 count-h3 count-h4 count-h5 count-h6;
+}
+
 .htitle {
   margin: var(--title--margin, 15px) 0;
 }
