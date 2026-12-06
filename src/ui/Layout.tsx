@@ -1,4 +1,4 @@
-import "./Layout.css";
+
 import { cx, mergeStyle, type ComponentProps } from "./utils";
 export interface FlexProps extends ComponentProps {
   dir?: "row" | "row-reverse" | "column" | "column-reverse";
@@ -19,12 +19,14 @@ export interface FlexProps extends ComponentProps {
     | "space-around"
     | "space-evenly";
   wrap?: boolean | "reverse";
+  inline?:boolean
 }
 
 export function Flex({
   gap,
   align,
   justify,
+  inline,
   dir,
   style,
   wrap = false,
@@ -35,6 +37,7 @@ export function Flex({
     <div
       className={cx(className, "flexbox")}
       style={mergeStyle(style, {
+        display: inline ? "inline-flex" : "flex",
         gap,
         flexDirection: dir,
         justifyContent: justify,
