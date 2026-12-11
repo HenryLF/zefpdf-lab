@@ -5,7 +5,9 @@ export interface PageProps extends ComponentProps {
 }
 
 export function Page({ page, style, ...props }: PageProps) {
-  return <div style={mergeStyle(style, { page })} {...props} />;
+  return (
+    <div style={mergeStyle(style, { page, breakAfter: "page" })} {...props} />
+  );
 }
 
 export function PageBreak({ page, style, ...props }: PageProps) {
