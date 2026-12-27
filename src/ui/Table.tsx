@@ -1,4 +1,4 @@
-import type { ComponentChild, VNode } from "preact";
+import { createContext, type ComponentChild, type VNode } from "preact";
 import "./Table.css";
 import { cx, mergeStyle, type ComponentProps } from "./utils";
 interface TableBaseProps {
@@ -19,7 +19,16 @@ interface TableBaseProps {
     | "none";
 }
 
-export interface TableProps extends ComponentProps, TableBaseProps {}
+export interface TableProps extends ComponentProps, TableBaseProps {
+  /** Class added to the `<th>` cells that `THeader`/`TEntry` generate. */
+  headerClass?: string;
+  /** Class added to the `<td>` cells that `TEntry` generates. */
+  cellClass?: string;
+}
+
+type TableContextType = { headerClass?: string; cellClass?: string };
+
+export const TableContext = createContext<TableContextType>({});
 
 function applyTableStyle(
   base: ComponentProps["style"],
@@ -42,13 +51,22 @@ function applyTableStyle(
   });
 }
 
-export function Table({ style, className, children, ...props }: TableProps) {
+export function Table({
+  style,
+  className,
+  headerClass,
+  cellClass,
+  children,
+  ...props
+}: TableProps) {
   return (
     <table
       className={cx("table--container", className)}
       style={applyTableStyle(style, props)}
     >
-      <tbody>{children}</tbody>
+      <TableContext.Provider value={{ headerClass, cellClass }}>
+        <tbody>{children}</tbody>
+      </TableContext.Provider>
     </table>
   );
 }
@@ -69,12 +87,16 @@ export function THeader({
       className={cx("table--header-row", className)}
       style={applyTableStyle(style, props)}
     >
-      {content.map((child) => {
-        if ((child as VNode)?.type === TH) {
-          return child;
+      <TableContext.Consumer>
+        {({ headerClass }) =>
+          content.map((child) => {
+            if ((child as VNode)?.type === TH) {
+              return child;
+            }
+            return <th className={cx(headerClass, "table--header")}>{child}</th>;
+          })
         }
-        return <th className="table--header">{child}</th>;
-      })}
+      </TableContext.Consumer>
     </tr>
   );
 }
@@ -91,20 +113,26 @@ export function TEntry({
       className={cx("table--cell-row", className)}
       style={applyTableStyle(style, props)}
     >
-      {header &&
-        ((header as VNode)?.type === TH ? (
-          header
-        ) : (
-          <th className="table--header" scope="row">
-            {header}
-          </th>
-        ))}
-      {content.map((child) => {
-        if ((child as VNode)?.type === TD) {
-          return child;
-        }
-        return <td className="table--cell">{child}</td>;
-      })}
+      <TableContext.Consumer>
+        {({ headerClass, cellClass }) => (
+          <>
+            {header &&
+              ((header as VNode)?.type === TH ? (
+                header
+              ) : (
+                <th className={cx(headerClass, "table--header")} scope="row">
+                  {header}
+                </th>
+              ))}
+            {content.map((child) => {
+              if ((child as VNode)?.type === TD) {
+                return child;
+              }
+              return <td className={cx(cellClass, "table--cell")}>{child}</td>;
+            })}
+          </>
+        )}
+      </TableContext.Consumer>
     </tr>
   );
 }

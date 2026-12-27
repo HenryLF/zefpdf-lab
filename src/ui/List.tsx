@@ -8,9 +8,15 @@ export interface ListProps extends ComponentProps {
   count?: number;
 }
 
+export interface ListContainerProps extends ListProps {
+  /** Class added to every direct `LI` of this list (not to nested lists' items). */
+  itemClass?: string;
+}
+
 type ListContextType = {
   counter: { value: number };
   marker: ((s: number) => string) | string;
+  itemClass?: string;
 };
 
 export const ListContext = createContext<ListContextType | null>(null);
@@ -20,10 +26,11 @@ export function OL({
   indent,
   markerSpacing,
   count = 0,
+  itemClass,
   style,
   className,
   children,
-}: ListProps) {
+}: ListContainerProps) {
   return (
     <div
       className={cx(className, "list--ol")}
@@ -36,6 +43,7 @@ export function OL({
         value={{
           counter: { value: count },
           marker,
+          itemClass,
         }}
       >
         {children}
@@ -48,10 +56,11 @@ export function UL({
   marker = "•",
   indent,
   markerSpacing,
+  itemClass,
   style,
   className,
   children,
-}: ListProps) {
+}: ListContainerProps) {
   return (
     <div
       className={cx(className, "list--ul")}
@@ -64,6 +73,7 @@ export function UL({
         value={{
           counter: { value: 0 },
           marker,
+          itemClass,
         }}
       >
         {children}
@@ -85,7 +95,7 @@ export function LI({ style, className, children, count, ...props }: ListProps) {
             : context.marker(n);
         return (
           <div
-            className={cx(className, "list--item")}
+            className={cx(ctx.itemClass, className, "list--item")}
             style={mergeStyle(style, {
               "--list--indent": context.indent,
               "--list--marker-spacing": context.markerSpacing,

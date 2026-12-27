@@ -48,6 +48,33 @@ Settings live in `zefpdf-lab.config.ts`, picked up from the current folder
 (or pass `--config`). Components are imported from `zefpdf-lab/ui/<Module>`
 (e.g. `zefpdf-lab/ui/Titles`) or all at once from `zefpdf-lab/ui`.
 
+### Passing classes to child elements
+
+`OL`, `UL` and `Table` can set a class on the elements they contain, so you
+do not have to repeat `className` on every item or cell:
+
+```tsx
+<OL itemClass="step">            {/* every LI of this list gets "step" */}
+  <LI>First</LI>
+  <LI className="last">Second</LI>  {/* gets "step last" */}
+</OL>
+
+<Table headerClass="head" cellClass="cell">
+  <THeader content={["Name", "Qty"]} />           {/* <th class="head ..."> */}
+  <TEntry header="Apples" content={[3, <TD>4</TD>]} />
+</Table>
+```
+
+- `itemClass` (`OL`, `UL`) goes through the list context to each `LI`, and is
+  added to the `LI`'s own `className`. It applies to that list's items only: a
+  nested `OL`/`UL` starts a new context, with its own `itemClass` (or none).
+- `headerClass` (`Table`) goes to the `<th>` cells that `THeader` and `TEntry`
+  (its `header`) generate; `cellClass` goes to the `<td>` cells that `TEntry`
+  generates.
+- A `TD` or `TH` written directly in `content` (or as `header`) is rendered
+  as is: `cellClass`/`headerClass` are ignored for it, so give it its own
+  `className`.
+
 ## CLI
 
 ```

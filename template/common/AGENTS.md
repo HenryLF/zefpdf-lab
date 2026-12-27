@@ -116,8 +116,8 @@ Every component accepts `className` and `style` (a string or an object).
 | ---------- | --------------------------- | ----- |
 | `Document` | `Document`                  | `title` (also shown at the page top center), `lang`. Root of every document. |
 | `Titles`   | `H1`…`H6`                   | auto-numbered (I., 1., A., a., 1., 1.). `marker` replaces the number, `count` sets it, plus `indent`, `margin`, `markerSpacing`, `subsequentSpacing`. |
-| `List`     | `OL`, `UL`, `LI`            | `marker` is a string or `(n) => string`. Also `indent`, `markerSpacing`, `count` (start). |
-| `Table`    | `Table`, `THeader`, `TEntry`, `TD`, `TH` | `<THeader content={[...]} />`, `<TEntry header="row" content={[...]} />`. Styling props: `cellBg`, `headerBg`, `cellPadding`, `borderWidth`, `borderColor`, `borderStyle`. |
+| `List`     | `OL`, `UL`, `LI`            | `marker` is a string or `(n) => string`. Also `indent`, `markerSpacing`, `count` (start). `itemClass` on `OL`/`UL` is added to each of its own `LI` (not to nested lists' items). |
+| `Table`    | `Table`, `THeader`, `TEntry`, `TD`, `TH` | `<THeader content={[...]} />`, `<TEntry header="row" content={[...]} />`. Styling props: `cellBg`, `headerBg`, `cellPadding`, `borderWidth`, `borderColor`, `borderStyle`. On `Table`, `headerClass`/`cellClass` are added to the `<th>`/`<td>` that `THeader`/`TEntry` generate; a `TD`/`TH` passed directly keeps only its own `className`. |
 | `Layout`   | `Flex`                      | `dir`, `gap`, `align`, `justify`. |
 | `Pages`    | `Page`, `PageBreak`         | `PageBreak` forces a new page. `page` sets a named `@page`. |
 | `Inputs`   | `DotLine`, `Options`        | fill-in lines (`lineStyle` is required: `"dotted"`, `"dashed"` or `"none"`; `inline` fills the rest of the line, `width` fixes it, `count` repeats). `Options` renders checkbox choices in `columns`. |
