@@ -2,8 +2,9 @@ import { defineConfig } from "zefpdf-lab";
 
 const target = "src/example";
 
-// Paths are relative to this file. CLI flags (--engine, --out, --outdir,
-// --port) override these values.
+// Paths are relative to this file. Each key has a CLI flag of the same name
+// that overrides it (--input, --output, --cache-dir, --engine, --port).
+// Reference: node_modules/zefpdf-lab/docs/build.md
 //
 // `bun run dev` / `bun run build` work on the one document set by `input`:
 // point `target` at another src/<doc> to switch. `bun run build:all` ignores
@@ -16,8 +17,8 @@ export default defineConfig({
   input: `${target}/index.tsx`,
   // pdf directory (a path ending in .pdf writes that single file instead)
   output: "pdf",
-  // bundle and index.html; wiped on every build (build:all uses dist/<doc>)
-  outdir: "dist",
+  // build cache: bundle and index.html of each document, in dist/<doc>
+  cacheDir: "dist",
   // "weasyprint" or "chromium", must be installed
   engine: "chromium",
   // dev server port (`bun run dev`)

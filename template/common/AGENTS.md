@@ -4,17 +4,31 @@ This project builds PDFs with [zefpdf-lab](https://github.com/HenryLF/zefpdf-lab
 Each document is a preact component. It is rendered to static HTML and then
 printed to PDF by `chromium` or `weasyprint`.
 
+## Reference, always current
+
+zefpdf-lab is linked into `node_modules`, so its documentation there matches
+the installed version. Read it instead of guessing props or options:
+
+- `node_modules/zefpdf-lab/docs/ui.md`: every component, its props, defaults
+  and examples.
+- `node_modules/zefpdf-lab/docs/build.md`: config keys, CLI flags, output
+  layout, dev server.
+- `node_modules/zefpdf-lab/example/src/index.tsx`: a document using every
+  component.
+- `node_modules/zefpdf-lab/MIGRATION.md`: what changed between versions, if a
+  build fails after `zefpdf-lab update`.
+
 ## How a build works
 
 1. The entry `.tsx` (`input` in `zefpdf-lab.config.ts`) is bundled with Bun into
-   `outdir` (default `dist/`). The folder is wiped on every build, so never
-   edit anything in it.
-2. Its default export is rendered **once, on the server**, with
-   `renderToString`, and the result is written to `dist/index.html` with the
+   the document's folder in `cacheDir` (default `dist/`). It is wiped on every
+   build, so never edit anything in it.
+2. Its default export is rendered **once, at build time**, with
+   `renderToString`, and the result is written to `index.html` there, with the
    bundled css linked in.
 3. The PDF engine prints that page:
    - `chromium`: headless print of the page served over http.
-   - `weasyprint`: reads `dist/index.html` from disk. It has better support for
+   - `weasyprint`: reads `index.html` from disk. It has better support for
      paged-media CSS (`@page` margin boxes, running headers, page counters).
 
 What this means when you write a document:
@@ -49,41 +63,13 @@ bun run build:all   # src/a/b/c/index.tsx -> pdf/a/b/a_b_c.pdf, for every doc
 bun run assets      # regenerate assets/index.tsx after adding or renaming images
 ```
 
-The CLI can be called directly. Flags override the config:
-
-```
-zefpdf-lab build [input.tsx] [--config file] [--engine weasyprint|chromium]
-                 [--out file.pdf] [--outdir dir] [--port n] [--dev]
-zefpdf-lab dev   [input.tsx] [flags]        same as build --dev
-zefpdf-lab build-all [--config file] [--engine name] [--out dir]
-zefpdf-lab assets [dir] [--out file]        image barrel (default dir: assets)
-zefpdf-lab update                           update zefpdf-lab itself
-```
-
 `bun run dev` keeps running. To check a change as an agent, use
 `bun run build` (or `build:all`): a bundle error comes back with file, line
 and column, and a non-zero exit code means the build failed.
 
-## Configuration
-
-`zefpdf-lab.config.ts` default-exports `defineConfig({...})`. Paths are relative
-to that file.
-
-| key       | meaning                                                   |
-| --------- | --------------------------------------------------------- |
-| `input`   | entry `.tsx` whose default export is the document         |
-| `output`  | pdf file (`*.pdf`), or a directory mirroring `src/`       |
-| `outdir`  | bundle + `index.html` (wiped on every build)              |
-| `engine`  | `"chromium"` or `"weasyprint"`, must be installed          |
-| `port`    | dev server port                                           |
-| `paths`   | engine binaries, e.g. `{ chromium: "google-chrome" }`     |
-| `watch`   | `{ debounceMs, ignore }` for dev rebuilds                 |
-
-When `output` is a directory (multi projects default to `pdf`), each document
-gets the pdf mirroring its folder: `src/reports/q1/index.tsx` ->
-`pdf/reports/reports_q1.pdf`. `build-all` ignores `input` and always writes into a
-directory: `output`, or `pdf/` if `output` is a single `.pdf` file. Everything
-else applies to every document.
+Config keys and CLI flags share their names (`cacheDir` is `--cache-dir`), and
+a flag overrides the config: `zefpdf-lab build src/<doc>/index.tsx --output
+x.pdf --engine weasyprint`. `zefpdf-lab --help` lists them.
 
 ## Project layouts
 
@@ -105,25 +91,29 @@ src/<doc>/index.tsx    a document; folders can nest (src/reports/q1/index.tsx)
   come from the camelCased path (`icons/arrow-left.svg` -> `iconsArrowLeft`).
 - To point `dev`/`build` at another document, change `target` in the config,
   or pass `zefpdf-lab dev src/<doc>/index.tsx`.
+- With `output` set to a directory (`pdf` in multi projects), each pdf mirrors
+  its document's folder: `src/reports/q1/index.tsx` ->
+  `pdf/reports/reports_q1.pdf`.
 
 ## Components (`zefpdf-lab/ui`)
 
-Import a module directly (`zefpdf-lab/ui/Titles`) to keep the bundle small.
-`zefpdf-lab/ui` imports all of them, which also pulls in katex and chart.js.
-Every component accepts `className` and `style` (a string or an object).
+Import a module directly (`zefpdf-lab/ui/Titles`): `zefpdf-lab/ui` works too
+but bundles the css of every component, KaTeX's included.
 
-| module     | exports                     | notes |
-| ---------- | --------------------------- | ----- |
-| `Document` | `Document`                  | `title` (also shown at the page top center), `lang`. Root of every document. |
-| `Titles`   | `H1`…`H6`                   | auto-numbered (I., 1., A., a., 1., 1.). `marker` replaces the number, `count` sets it, plus `indent`, `margin`, `markerSpacing`, `subsequentSpacing`. |
-| `List`     | `OL`, `UL`, `LI`            | `marker` is a string or `(n) => string`. Also `indent`, `markerSpacing`, `count` (start). `itemClass` on `OL`/`UL` is added to each of its own `LI` (not to nested lists' items). |
-| `Table`    | `Table`, `THeader`, `TEntry`, `TD`, `TH` | `<THeader content={[...]} />`, `<TEntry header="row" content={[...]} />`. Styling props: `cellBg`, `headerBg`, `cellPadding`, `borderWidth`, `borderColor`, `borderStyle`. On `Table`, `headerClass`/`cellClass` are added to the `<th>`/`<td>` that `THeader`/`TEntry` generate; a `TD`/`TH` passed directly keeps only its own `className`. |
-| `Layout`   | `Flex`                      | `dir`, `gap`, `align`, `justify`. |
-| `Pages`    | `Page`, `PageBreak`         | `PageBreak` forces a new page. `page` sets a named `@page`. |
-| `Inputs`   | `DotLine`, `Options`        | fill-in lines (`lineStyle` is required: `"dotted"`, `"dashed"` or `"none"`; `inline` fills the rest of the line, `width` fixes it, `count` repeats). `Options` renders checkbox choices in `columns`. |
-| `LaTeX`    | `LaTeX`                     | KaTeX: `<LaTeX displayMode>{"\\frac{a}{b}"}</LaTeX>`. Numbers get French-style formatting unless you pass `noFormatNumber`. |
-| `Chart`    | `Chart`, `ChartObj`         | chart.js rendered to a PNG at build time: `config` (a chart.js config), `width`, `height`. |
-| `QRCode`   | `QrCode`                    | `href`, `size`. |
+Modules: `Document`, `Titles` (`H1`-`H6`), `List` (`OL`, `UL`, `LI`), `Table`
+(`Table`, `THeader`, `TEntry`, `TD`, `TH`), `Layout` (`Flex`), `Pages`
+(`Page`, `PageBreak`), `Inputs` (`DotLine`, `Options`), `LaTeX`, `Chart`,
+`QRCode` (`QrCode`). Props are documented in
+`node_modules/zefpdf-lab/docs/ui.md` and on hover in the editor.
+
+Rules that hold for all of them:
+
+- Every component takes `className`, `style` (a css string or an object) and
+  the html attributes of its root element (`id`, `data-*`...). Your `style`
+  wins over what the component sets.
+- A size given as a number is px; give a string for other units (`"5mm"`).
+- Titles and list items number themselves. `number` sets one item's number,
+  `start` (on `OL`) the first, `marker` replaces the number.
 
 ## Rules of thumb
 

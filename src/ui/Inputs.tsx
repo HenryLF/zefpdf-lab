@@ -1,74 +1,73 @@
-import { Children } from "preact/compat";
+import { toChildArray } from "preact";
 import "./Inputs.css";
-import { LI, UL } from "./List";
-import { cx, mergeStyle, type ComponentProps } from "./utils";
-export interface DotLineProps extends ComponentProps {
-  count?: number;
-  lineHeight?: number | string;
-  inline?: boolean;
-  width?: number | string;
-  lineStyle?: "dashed" | "dotted" | "none";
-}
+import { LI, UL, type ListProps } from "./List";
+import { cx, mergeStyle, size, type ComponentProps, type Size } from "./utils";
+
+export type DotLineProps = ComponentProps<
+  "span",
+  {
+    /** Number of lines. Default 1. */
+    count?: number;
+    /** Height of each line. Default 6mm. */
+    lineHeight?: Size;
+    /** Inline, filling the rest of the current text line, then breaking it. */
+    inline?: boolean;
+    /** Inline, with this width. Ignored with `inline`. */
+    width?: Size;
+    /** Default `"dotted"`; `"none"` keeps the space without drawing the line. */
+    lineStyle?: "dashed" | "dotted" | "none";
+  }
+>;
 
 /**
- * - `inline`: inline, fills the remaining width of the line, then breaks it
- * - `width`: inline, with the given width
- * - otherwise: block, full width
+ * Lines to write on. Without `inline` or `width` each line is a block as wide
+ * as its container. Other props go to every line's `<span>`.
  */
-export function DotLine({
-  count = 1,
-  lineHeight,
-  inline,
-  lineStyle,
-  className,
-  width,
-  style,
-}: DotLineProps) {
+export function DotLine({ count = 1, lineHeight, inline, width, lineStyle, className, style, ...props }: DotLineProps) {
   const mode = inline ? "fill" : width != null ? "fixed" : "block";
   return (
     <>
-      {Array(count).fill(
+      {Array.from({ length: count }, () => (
         <>
           <span
+            className={cx("dotline", `dotline--${mode}`, className)}
             style={mergeStyle(style, {
-              "--dotline--lineheight": lineHeight,
+              "--dotline--lineheight": size(lineHeight),
               "--dotline--linestyle": lineStyle,
               width: mode === "fixed" ? width : undefined,
             })}
-            className={cx("dotline", `dotline--${mode}`, className)}
+            {...props}
           >
-            <span className={"dotline--dots"} />
+            <span className="dotline--dots" />
           </span>
           {mode === "fill" && <br />}
-        </>,
-      )}
+        </>
+      ))}
     </>
   );
 }
 
-export interface OptionsProps extends ComponentProps {
+export type OptionsProps = ListProps & {
+  /** Number of columns. Default: one per option. */
   columns?: number;
-}
+};
 
-export function Options({
-  columns,
-  children,
-  style,
-  className,
-  ...props
-}: OptionsProps) {
+/**
+ * Checkbox choices: each child is one option. Takes the props of `UL`
+ * (`marker` defaults to `"▢"`, `indent` to 0).
+ */
+export function Options({ columns, children, style, className, ...props }: OptionsProps) {
+  const options = toChildArray(children);
   return (
     <UL
       indent={0}
       marker="▢"
       className={cx("options", className)}
-      style={mergeStyle(style, {
-        columnCount: columns ?? Children.count(children),
-      })}
+      style={mergeStyle(style, { columnCount: columns ?? options.length })}
       {...props}
     >
-      {Children.map(children, (child) => (
-        <LI>{child}</LI>
+      {options.map((option) => (
+        <LI>{option}</LI>
       ))}
     </UL>
   );

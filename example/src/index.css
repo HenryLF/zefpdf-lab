@@ -1,0 +1,23 @@
+@page {
+  size: A4;
+  margin: 2cm;
+}
+
+body {
+  font-family: sans-serif;
+  font-size: 11pt;
+  line-height: 1.4;
+}
+
+.boxes > div {
+  border: 1px solid #999;
+  padding: 2px 8px;
+}
+
+.step {
+  color: #036;
+}
+
+.head {
+  font-style: italic;
+}

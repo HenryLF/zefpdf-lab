@@ -1,3 +1,8 @@
+/* One counter per level, created once on the body. A title restarts the
+   levels below it with counter-set, which reaches these counters from
+   anywhere: counter-reset would create new ones, visible only to the title's
+   own siblings, and numbering would not restart for titles in other
+   containers (nor, in chromium, at all). */
 body {
   counter-reset: count-h1 count-h2 count-h3 count-h4 count-h5 count-h6;
 }
@@ -12,6 +17,8 @@ body {
   margin-top: var(--title--subsequent-margin, 0);
 }
 
+/* --title--hN--marker (the `numbering` props) replaces a level's generated
+   number; data-marker (the `marker` prop) replaces it for one title. */
 .htitle[data-marker]::before {
   content: attr(data-marker);
 }
@@ -22,47 +29,47 @@ body {
 
 .title--h1 {
   counter-increment: count-h1;
-  counter-reset: count-h2 0 count-h3 0 count-h4 0 count-h5 0 count-h6 0;
+  counter-set: count-h2 0 count-h3 0 count-h4 0 count-h5 0 count-h6 0;
   text-indent: var(--title--h1--indent, 0);
 }
 :where(.title--h1)::before {
-  content: counter(count-h1, upper-roman) ".";
+  content: var(--title--h1--marker, counter(count-h1, upper-roman) ".");
 }
 
 .title--h2 {
   counter-increment: count-h2;
-  counter-reset: count-h3 0 count-h4 0 count-h5 0 count-h6 0;
+  counter-set: count-h3 0 count-h4 0 count-h5 0 count-h6 0;
   text-indent: var(--title--h2--indent, 0);
 }
 :where(.title--h2)::before {
-  content: counter(count-h2, decimal) ".";
+  content: var(--title--h2--marker, counter(count-h2, decimal) ".");
 }
 
 .title--h3 {
   counter-increment: count-h3;
-  counter-reset: count-h4 0 count-h5 0 count-h6 0;
+  counter-set: count-h4 0 count-h5 0 count-h6 0;
   text-indent: var(--title--h3--indent, 0);
 }
 :where(.title--h3)::before {
-  content: counter(count-h3, upper-alpha) ".";
+  content: var(--title--h3--marker, counter(count-h3, upper-alpha) ".");
 }
 
 .title--h4 {
   counter-increment: count-h4;
-  counter-reset: count-h5 0 count-h6 0;
+  counter-set: count-h5 0 count-h6 0;
   text-indent: var(--title--h4--indent, 0);
 }
 :where(.title--h4)::before {
-  content: counter(count-h4, lower-alpha) ".";
+  content: var(--title--h4--marker, counter(count-h4, lower-alpha) ".");
 }
 
 .title--h5 {
   counter-increment: count-h5;
-  counter-reset: count-h6 0;
+  counter-set: count-h6 0;
   text-indent: var(--title--h5--indent, 0);
 }
 :where(.title--h5)::before {
-  content: counter(count-h5, decimal) ".";
+  content: var(--title--h5--marker, counter(count-h5, decimal) ".");
 }
 
 .title--h6 {
@@ -70,5 +77,5 @@ body {
   text-indent: var(--title--h6--indent, 0);
 }
 :where(.title--h6)::before {
-  content: counter(count-h6, decimal) ".";
+  content: var(--title--h6--marker, counter(count-h6, decimal) ".");
 }

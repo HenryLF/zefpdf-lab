@@ -2,6 +2,6 @@
 
 @page {
   @top-center {
-    content: var(--document-title, "test");
+    content: var(--document-title, none);
   }
 }

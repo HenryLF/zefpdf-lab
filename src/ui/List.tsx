@@ -1,106 +1,109 @@
 import { createContext } from "preact";
 import "./List.css";
-import { cx, mergeStyle, type ComponentProps } from "./utils";
-export interface ListProps extends ComponentProps {
-  marker?: ((s: number) => string) | string;
-  indent?: string | number;
-  markerSpacing?: string | number;
-  count?: number;
-}
+import { cx, mergeStyle, rejectRenamed, size, type ComponentProps, type Size } from "./utils";
 
-export interface ListContainerProps extends ListProps {
-  /** Class added to every direct `LI` of this list (not to nested lists' items). */
-  itemClass?: string;
-}
+/** Marker of a list item: fixed text, or a function of the item's number. */
+export type ListMarker = string | ((n: number) => string);
+
+export type ListProps = ComponentProps<
+  "div",
+  {
+    /** Marker of the items. Default: `"•"` in `UL`, `(n) => n + "."` in `OL`. */
+    marker?: ListMarker;
+    /** Indent of each item's first line. Default 5mm. */
+    indent?: Size;
+    /** Space between the marker and the text. Default 5px. */
+    markerSpacing?: Size;
+    /** Class added to every `LI` of this list (not to the items of a nested list). */
+    itemClass?: string;
+  }
+>;
+
+export type OLProps = ListProps & {
+  /** Number of the first item. Default 1. */
+  start?: number;
+};
+
+export type LIProps = ComponentProps<
+  "div",
+  {
+    /** Number of this item; the following items count on from it. Default: previous + 1. */
+    number?: number;
+    /** Marker of this item only. */
+    marker?: ListMarker;
+    /** Indent of this item only. */
+    indent?: Size;
+    /** Marker spacing of this item only. */
+    markerSpacing?: Size;
+  }
+>;
 
 type ListContextType = {
+  /** number of the last item rendered */
   counter: { value: number };
-  marker: ((s: number) => string) | string;
+  marker: ListMarker;
   itemClass?: string;
 };
 
 export const ListContext = createContext<ListContextType | null>(null);
 
-export function OL({
-  marker = (k) => `${k}.`,
-  indent,
-  markerSpacing,
-  count = 0,
-  itemClass,
-  style,
-  className,
-  children,
-}: ListContainerProps) {
-  return (
-    <div
-      className={cx(className, "list--ol")}
-      style={mergeStyle(style, {
-        "--list--indent": indent,
-        "--list--marker-spacing": markerSpacing,
-      })}
-    >
-      <ListContext.Provider
-        value={{
-          counter: { value: count },
-          marker,
-          itemClass,
-        }}
-      >
-        {children}
-      </ListContext.Provider>
-    </div>
-  );
-}
-
-export function UL({
-  marker = "•",
+function List({
+  kind,
+  marker,
+  first,
   indent,
   markerSpacing,
   itemClass,
   style,
   className,
   children,
-}: ListContainerProps) {
+  ...props
+}: ListProps & { kind: "ol" | "ul"; marker: ListMarker; first: number }) {
   return (
     <div
-      className={cx(className, "list--ul")}
+      className={cx(`list--${kind}`, className)}
       style={mergeStyle(style, {
-        "--list--indent": indent,
-        "--list--marker-spacing": markerSpacing,
+        "--list--indent": size(indent),
+        "--list--marker-spacing": size(markerSpacing),
       })}
+      {...props}
     >
-      <ListContext.Provider
-        value={{
-          counter: { value: 0 },
-          marker,
-          itemClass,
-        }}
-      >
+      <ListContext.Provider value={{ counter: { value: first - 1 }, marker, itemClass }}>
         {children}
       </ListContext.Provider>
     </div>
   );
 }
 
-export function LI({ style, className, children, count, ...props }: ListProps) {
+/** Numbered list of `LI`. */
+export function OL({ marker = (n) => `${n}.`, start = 1, ...props }: OLProps) {
+  rejectRenamed("OL", props, "count", "start (the number of the first item: count + 1)");
+  return <List kind="ol" marker={marker} first={start} {...props} />;
+}
+
+/** Bulleted list of `LI`. Items are still counted, so `marker` can be a function. */
+export function UL({ marker = "•", ...props }: ListProps) {
+  return <List kind="ul" marker={marker} first={1} {...props} />;
+}
+
+/** Item of the nearest `OL` or `UL`. Outside a list it renders its children alone. */
+export function LI({ number, marker, indent, markerSpacing, style, className, children, ...props }: LIProps) {
+  rejectRenamed("LI", props, "count", "number");
   return (
     <ListContext.Consumer>
-      {(ctx) => {
-        if (!ctx) return children;
-        const context = { ...ctx, ...props };
-        const n = (ctx.counter.value = count ?? ctx.counter.value + 1);
-        const marker =
-          typeof context.marker == "string"
-            ? context.marker
-            : context.marker(n);
+      {(list) => {
+        if (!list) return children;
+        const n = (list.counter.value = number ?? list.counter.value + 1);
+        const m = marker ?? list.marker;
         return (
           <div
-            className={cx(ctx.itemClass, className, "list--item")}
+            className={cx("list--item", list.itemClass, className)}
             style={mergeStyle(style, {
-              "--list--indent": context.indent,
-              "--list--marker-spacing": context.markerSpacing,
+              "--list--indent": size(indent),
+              "--list--marker-spacing": size(markerSpacing),
             })}
-            data-marker={marker}
+            data-marker={typeof m == "string" ? m : m(n)}
+            {...props}
           >
             {children}
           </div>
@@ -110,6 +113,7 @@ export function LI({ style, className, children, count, ...props }: ListProps) {
   );
 }
 
+/** 1 -> A, 26 -> Z, 27 -> AA. For `marker={(n) => toUpperAlpha(n) + ")"}`. */
 export function toUpperAlpha(k: number) {
   if (k < 1) return String(k);
   let s = "";
@@ -121,6 +125,7 @@ export function toUpperAlpha(k: number) {
   return s;
 }
 
+/** 1 -> a, 27 -> aa. */
 export function toLowerAlpha(k: number) {
   return toUpperAlpha(k).toLowerCase();
 }
@@ -141,6 +146,7 @@ const ROMAN: [number, string][] = [
   [1, "I"],
 ];
 
+/** 4 -> IV. Numbers outside 1-3999 are returned as digits. */
 export function toUpperRoman(k: number) {
   if (k < 1 || k > 3999) return String(k);
   let s = "";
@@ -153,6 +159,7 @@ export function toUpperRoman(k: number) {
   return s;
 }
 
+/** 4 -> iv. */
 export function toLowerRoman(k: number) {
   return toUpperRoman(k).toLowerCase();
 }

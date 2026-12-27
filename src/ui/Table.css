@@ -2,9 +2,12 @@
   border-collapse: collapse;
 }
 
-.table--header-row,
-.table--cell-row {
-  &:not(:last-child) {
+/* A line under every row but the table's last: the last row of the <thead>
+   has one whenever a <tbody> follows. */
+.table--container > thead:not(:last-child) > tr,
+.table--header-row:not(:last-child),
+.table--cell-row:not(:last-child) {
+  & {
     border-bottom: var(--table--border-width, 1px)
       var(--table--border-style, solid) var(--table--border-color, black);
   }

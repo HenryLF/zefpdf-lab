@@ -1,6 +1,6 @@
 {
   "name": "zefpdf-lab",
-  "version": "1.0.2",
+  "version": "2.0.0",
   "module": "src/index.ts",
   "type": "module",
   "exports": {
@@ -27,5 +27,14 @@
     "preact-render-to-string": "^6.8.1",
     "qr": "^0.7.2",
     "tailwindcss": "^4.3.3"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "scripts": {
+    "typecheck": "bunx tsc --noEmit",
+    "test": "bun test",
+    "example": "bun src/cli/index.ts build --config example/zefpdf-lab.config.ts",
+    "example:dev": "bun src/cli/index.ts dev --config example/zefpdf-lab.config.ts"
   }
 }

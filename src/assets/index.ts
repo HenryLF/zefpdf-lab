@@ -17,20 +17,21 @@ function exportName(file: string) {
 }
 
 /**
- * `assets [dir] [--out file]`: write a barrel exporting the url of every image
+ * `assets [dir] [--output file]`: write a barrel exporting the url of every image
  * under `dir` (default `assets`), so documents can
  * `import { logo } from "@assets"`. Rerun it after adding or renaming images.
  */
 export async function assets(args: string[]) {
+  if (args.some((arg) => arg.split("=")[0] == "--out")) throw new Error("--out was removed in 2.0, use --output");
   const { positionals, values } = parseArgs({
     args,
-    options: { out: { type: "string" } },
+    options: { output: { type: "string" } },
     allowPositionals: true,
   });
-  if (positionals.length > 1) throw new Error("Usage: zefpdf-lab assets [dir] [--out file]");
+  if (positionals.length > 1) throw new Error("Usage: zefpdf-lab assets [dir] [--output file]");
 
   const dir = resolve(positionals[0] ?? "assets");
-  const out = resolve(values.out ?? join(dir, "index.tsx"));
+  const out = resolve(values.output ?? join(dir, "index.tsx"));
   const glob = new Glob(`**/*.{${extensions.join(",")}}`);
   const files = (await Array.fromAsync(glob.scan({ cwd: dir }))).sort();
 

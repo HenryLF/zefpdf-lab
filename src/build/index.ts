@@ -1,84 +1,42 @@
-import { mkdir } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
-import { parseArgs } from "node:util";
+import { loadProject } from "./config";
+import { prepare, resolveContext } from "./context";
+import { startDev } from "./dev";
 import { buildHTML } from "./html";
-import {
-  configNames,
-  defaults,
-  engines,
-  findConfig,
-  isPdfFile,
-  isValidEngine,
-  loadConfig,
-  mirroredPdf,
-} from "./config";
+import { commandUsage, parseFlags, type Command } from "./options";
 import { buildPDF } from "./pdf";
-import { startDev } from "./server";
 import type { Context } from "./types";
 
-/**
- * `build [input] [flags]`: bundle the document and print it, or with `--dev`
- * serve it and rebuild on change (the returned promise then resolves while the
- * server keeps running).
- */
+/** Bundle, render and print one document. */
+export async function buildDocument(context: Context) {
+  await buildHTML(context);
+  await buildPDF(context);
+}
+
+/** Flags and optional positional input of `build` / `dev`, resolved to a ready context. */
+async function contextFromArgs(command: Command, args: string[]) {
+  const { flags, positionals } = parseFlags(command, args);
+  if (positionals.length > 1 || (positionals[0] && flags.input)) {
+    throw new Error(`Give one input, as an argument or with --input\n${commandUsage(command)}`);
+  }
+  if (positionals[0]) flags.input = positionals[0];
+
+  const project = await loadProject(flags.config);
+  const context = resolveContext(project, flags);
+  await prepare(context, project);
+  return context;
+}
+
+/** `build [input] [flags]`: write the document's pdf. */
 export async function build(args: string[]) {
-  // No defaults here: an unset flag must stay undefined so the config fills it.
-  const { positionals, values } = parseArgs({
-    args,
-    options: {
-      config: { type: "string", short: "c" },
-      dev: { type: "boolean" },
-      engine: { type: "string" },
-      out: { type: "string" },
-      outdir: { type: "string" },
-      port: { type: "string" },
-    },
-    allowPositionals: true,
-  });
+  const context = await contextFromArgs("build", args);
+  await buildDocument(context);
+  console.log(`Wrote ${context.output}`);
+}
 
-  const root = process.cwd();
-  const configFile = values.config ?? (await findConfig(root));
-  const config = configFile ? await loadConfig(configFile, defaults) : defaults;
-
-  const engine = values.engine ?? config.engine;
-  if (!isValidEngine(engine)) {
-    throw new Error(`Unknown engine "${engine}", expected one of: ${engines.join(", ")}`);
-  }
-
-  const outdir = resolve(root, values.outdir ?? config.outdir);
-  const input = resolve(root, positionals[0] ?? config.input);
-  const output = resolve(root, values.out ?? config.output);
-
-  const context: Context = {
-    ...config,
-    engine,
-    dev: values.dev ?? config.dev,
-    input,
-    output: isPdfFile(output) ? output : mirroredPdf(output, input, root),
-    outdir,
-    port: values.port ? Number(values.port) : config.port,
-    root,
-    html: resolve(outdir, "index.html"),
-    css: [],
-  };
-
-  if (!(await Bun.file(context.input).exists())) {
-    const hint = positionals[0]
-      ? ""
-      : configFile
-        ? ` (input set in ${configFile})`
-        : ` (no ${configNames[0]} in ${root}: pass --config or an input file)`;
-    throw new Error(`Input not found: ${context.input}${hint}`);
-  }
-
-  // The engines do not create missing folders (output dirs mirror src/).
-  await mkdir(dirname(context.output), { recursive: true });
-
-  if (context.dev) {
-    await startDev(context);
-  } else {
-    await buildHTML(context);
-    await buildPDF(context);
-    console.log(`Wrote ${context.output}`);
-  }
+/**
+ * `dev [input] [flags]`: serve the document and rebuild html and pdf on every
+ * change. Resolves once the first build is done; the server keeps running.
+ */
+export async function dev(args: string[]) {
+  await startDev(await contextFromArgs("dev", args));
 }

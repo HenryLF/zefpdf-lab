@@ -10,24 +10,30 @@ new WebSocket("ws://" + location.host + "/__reload").onmessage = () => location.
 
 const noStore = { "Cache-Control": "no-store" };
 
-/** Serve a file from outdir, refusing anything that escapes it. */
-async function fromDist(context: Context, pathname: string) {
-  const path = join(context.outdir, decodeURIComponent(pathname));
-  if (!path.startsWith(context.outdir + sep)) return new Response("Forbidden", { status: 403 });
+/** Serve a file of the document's bundle, refusing anything that escapes its folder. */
+async function fromBundle(context: Context, pathname: string) {
+  const path = join(context.bundleDir, decodeURIComponent(pathname));
+  if (!path.startsWith(context.bundleDir + sep)) return new Response("Forbidden", { status: 403 });
 
   const file = Bun.file(path);
   if (!(await file.exists())) return new Response("Not found", { status: 404 });
   return new Response(file, { headers: noStore });
 }
 
-/** Static server over outdir; `/index.html` is the raw page chromium prints. */
-export function serveDist(context: Context, port: number) {
+/** Static server over the bundle; `/index.html` is the raw page chromium prints. */
+export function serveBundle(context: Context, port: number) {
   return Bun.serve({
     port,
-    fetch: (req) => fromDist(context, new URL(req.url).pathname),
+    fetch: (req) => fromBundle(context, new URL(req.url).pathname),
   });
 }
 
+/**
+ * Serve the document on `context.port` and rebuild on every change in the
+ * project: `/` is the preview (live reload), `/pdf` the pdf. The pdf file is
+ * reprinted on every change of the page, never on demand, so a pdf viewer
+ * watching the file follows along.
+ */
 export async function startDev(context: Context) {
   const server = Bun.serve({
     port: context.port,
@@ -39,11 +45,15 @@ export async function startDev(context: Context) {
           headers: { ...noStore, "Content-Type": "text/html" },
         });
       },
-      "/pdf": () => new Response(Bun.file(context.output), { headers: noStore }),
+      "/pdf": async () => {
+        const pdf = Bun.file(context.output);
+        if (!(await pdf.exists())) return new Response("No pdf yet: the build failed or is running", { status: 404 });
+        return new Response(pdf, { headers: noStore });
+      },
       "/__reload": (req, server) =>
         server.upgrade(req) ? undefined : new Response("Upgrade failed", { status: 400 }),
     },
-    fetch: (req) => fromDist(context, new URL(req.url).pathname),
+    fetch: (req) => fromBundle(context, new URL(req.url).pathname),
     websocket: {
       open: (ws) => {
         ws.subscribe("reload");
@@ -53,7 +63,7 @@ export async function startDev(context: Context) {
   });
 
   context.url = server.url.origin;
-  console.log(`Serving ${context.url}`);
+  console.log(`Serving ${context.url} (pdf: ${context.url}/pdf, ${relative(process.cwd(), context.output)})`);
 
   let running = false;
   let dirty = false;
@@ -99,7 +109,7 @@ export async function startDev(context: Context) {
       abs == context.output ||
       // Pdfs of other documents (build-all) are outputs, never sources.
       abs.endsWith(".pdf") ||
-      abs.startsWith(context.outdir + sep) ||
+      abs.startsWith(context.cacheDir + sep) ||
       file.split(sep).some((part) => context.watch.ignore.includes(part));
     if (ignored) return;
 
