@@ -57,6 +57,9 @@ export async function startDev(context: Context) {
 
   let running = false;
   let dirty = false;
+  // Page of the last successful pdf build. Asset and css names are content
+  // hashed, so an identical page means an identical pdf.
+  let printed: string | undefined;
 
   async function rebuild() {
     if (running) {
@@ -67,9 +70,14 @@ export async function startDev(context: Context) {
     try {
       do {
         dirty = false;
-        await step("html", () => buildHTML(context));
+        const html = await step("html", () => buildHTML(context));
+        if (html == printed) {
+          console.log("  html unchanged, pdf skipped");
+          continue;
+        }
         server.publish("reload", "reload");
         await step(context.engine, () => buildPDF(context));
+        printed = html;
       } while (dirty);
     } catch (err) {
       console.error(err instanceof Error ? err.message : err);
@@ -103,8 +111,9 @@ export async function startDev(context: Context) {
   });
 }
 
-async function step(name: string, fn: () => Promise<void>) {
+async function step<T>(name: string, fn: () => Promise<T>) {
   const start = performance.now();
-  await fn();
+  const result = await fn();
   console.log(`  ${name} ${(performance.now() - start).toFixed(0)}ms`);
+  return result;
 }

@@ -72,14 +72,16 @@ export async function bundle(context: Context) {
   return output.path;
 }
 
+/** Render the bundled entry to `context.html` and return the page written. */
 export async function renderHTML(context: Context, entry: string) {
   const render: () => string = (await import(entry)).default;
   const links = context.css.map((href) => `<link rel="stylesheet" href="./${href}">`).join("");
   const html = "<!doctype html>" + render().replace("</head>", `${links}</head>`);
 
   await Bun.write(context.html, html);
+  return html;
 }
 
 export async function buildHTML(context: Context) {
-  await renderHTML(context, await bundle(context));
+  return renderHTML(context, await bundle(context));
 }
